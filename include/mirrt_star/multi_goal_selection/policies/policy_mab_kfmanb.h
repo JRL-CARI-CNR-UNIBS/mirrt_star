@@ -1,3 +1,9 @@
+/**
+ * @file policy_mab_kfmanb.h
+ * @brief Kalman filter multi-armed bandit (KF-MANB) policy.
+ * @warning Not yet ported from ROS1 (uses ros::NodeHandle and ROS1 messages): it does not compile
+ * and is not used by GoalSelectionManager.
+ */
 #pragma once
 
 #include <graph_core/multi_goal_selection/policies/policy_mab.h>
@@ -7,6 +13,15 @@
 namespace multi_goal_selection
 {
 
+/**
+ * @brief KF-MANB policy (McConachie and Berenson, T-ASE 2018).
+ *
+ * Each arm reward is tracked by a scalar Kalman filter; the next arm is the one with the
+ * highest reward sampled from the estimated Gaussian distributions.
+ *
+ * Parameters: @c sigma_obs (0.01), @c sigma_tr (0.1), @c sigma_arms (0.2),
+ * @c sigma_obs_dyn (false), @c sigma_gain (1.0).
+ */
 class PolicyMABKFMANB : public PolicyMAB
 {
 
@@ -43,46 +58,37 @@ public:
     if (!nh_.getParam("sigma_obs", tmp))
     {
       tmp = 0.01;
-      CNR_DEBUG(logger_,"%s/sigma_obs is not set. Default: %f",nh_.getNamespace().c_str(),tmp);
+      GC_DEBUG(logger_, nh_.getNamespace().c_str() << "/sigma_obs is not set. Default: " << tmp);
     }
     sigma_obs_2_ = tmp*tmp;
 
     if (!nh_.getParam("sigma_tr", tmp))
     {
       tmp = 0.1;
-      CNR_DEBUG(logger_,"%s/sigma_tr is not set. Default: %f",nh_.getNamespace().c_str(),tmp);
+      GC_DEBUG(logger_, nh_.getNamespace().c_str() << "/sigma_tr is not set. Default: " << tmp);
     }
     sigma_tr_2_ = tmp*tmp;
 
     if (!nh_.getParam("sigma_arms", tmp))
     {
       tmp = 0.2;
-      CNR_DEBUG(logger_,"%s/sigma_arms is not set. Default: %f",nh_.getNamespace().c_str(),tmp);
+      GC_DEBUG(logger_, nh_.getNamespace().c_str() << "/sigma_arms is not set. Default: " << tmp);
     }
     std::fill(sigma_arms_2_.begin(), sigma_arms_2_.end(), tmp*tmp);
 
     if (!nh_.getParam("sigma_obs_dyn", sigma_obs_dyn_))
     {
-      CNR_DEBUG(logger_,"%s/sigma_obs_dyn is not set. Default: false",nh_.getNamespace().c_str());
+      GC_DEBUG(logger_, nh_.getNamespace().c_str() << "/sigma_obs_dyn is not set. Default: false");
     }
     if (sigma_obs_dyn_)
     {
       if (!nh_.getParam("sigma_gain", sigma_gain_))
       {
-        CNR_DEBUG(logger_,"%s/sigma_gain is not set. Default: %f",nh_.getNamespace().c_str(),sigma_gain_);
+        GC_DEBUG(logger_, nh_.getNamespace().c_str() << "/sigma_gain is not set. Default: " << sigma_gain_);
       }
     }
 
-    CNR_DEBUG(logger_,"KFMANB initialized with sigma_obs=%f, "
-             "sigma_tr=%f, "
-             "eta=%f, "
-             "reward_max=%f, "
-             "sigma_arm (max)=%f, ",
-             std::sqrt(sigma_obs_2_),
-             std::sqrt(sigma_tr_2_),
-             eta_,
-             vectorMax(expected_reward_),
-             std::sqrt(vectorMax(sigma_arms_2_) ));
+    GC_DEBUG(logger_, "KFMANB initialized with sigma_obs=" << std::sqrt(sigma_obs_2_) << ", sigma_tr=" << std::sqrt(sigma_tr_2_) << ", eta=" << eta_ << ", reward_max=" << vectorMax(expected_reward_) << ", sigma_arm (max)=" << std::sqrt(vectorMax(sigma_arms_2_) ) << ", ");
 
   }
 
@@ -99,17 +105,17 @@ public:
     }
 
     /*
-    CNR_INFO(logger_,"\nexp reward = ");
+    GC_INFO(logger_,"\nexp reward = ");
     for(int idx=0; idx<n_goals_; idx++)
     {
       std::cout << expected_reward_[idx] << "+" << std::sqrt(sigma_arms_2_[idx]) << ", ";
     }
-    CNR_INFO(logger_,"\nsampled rewards = ");
+    GC_INFO(logger_,"\nsampled rewards = ");
     for(int idx=0; idx<n_goals_; idx++)
     {
       std::cout << sampled_rewards_[idx] << ", ";
     }
-    CNR_INFO(logger_,"best = %d, val = %f", vectorMaxIndex(sampled_rewards_), sampled_rewards_[vectorMaxIndex(sampled_rewards_)]);
+    GC_INFO(logger_, "best = " << vectorMaxIndex(sampled_rewards_) << ", val = " << sampled_rewards_[vectorMaxIndex(sampled_rewards_)]);
     */
     return vectorMaxIndex(sampled_rewards_);
   }
@@ -123,7 +129,7 @@ public:
 
     if (std_devs.size() != (std::size_t)n_goals_)
     {
-      CNR_FATAL(logger_, "Wrong size of vector std_devs.");
+      GC_FATAL(logger_, "Wrong size of vector std_devs.");
       return false;
     }
 
@@ -190,6 +196,9 @@ public:
   }
 
 };
+/**
+ * @brief Shared pointer to a PolicyMABKFMANB.
+ */
 typedef std::shared_ptr<PolicyMABKFMANB> PolicyMABKFMANBPtr;
 
 } //namespace
